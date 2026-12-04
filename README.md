@@ -2,14 +2,18 @@
 
 API de agenda en línea para profesionales de la salud. El profesional comparte un enlace
 (por WhatsApp, redes, etc.) y sus pacientes eligen un horario libre y agendan sin crear cuenta.
-Después pueden consultar, reprogramar o cancelar su cita desde un enlace privado. Las citas se
-sincronizan con el Google Calendar del profesional y su panel se actualiza en tiempo real.
+Después pueden consultar, reprogramar o cancelar su cita y adjuntar sus estudios desde un enlace privado.
+Las citas se sincronizan con el Google Calendar del profesional, su panel se actualiza en tiempo real y
+el paciente recibe confirmación y recordatorio por correo.
 
-Proyecto integrador de **Tecnologías de Desarrollo en el Servidor** — Entregable 2.
+Proyecto integrador de **Tecnologías de Desarrollo en el Servidor** — versión final (Entregable 4).
 
-- **Stack:** Node.js 22 · Express 5 · TypeScript · MongoDB + Mongoose · Zod · JWT · Luxon · Socket.IO
+[![CI](https://github.com/abimaelmillan/citaclara/actions/workflows/ci.yml/badge.svg)](https://github.com/abimaelmillan/citaclara/actions/workflows/ci.yml)
+
+- **Stack:** Node.js 22 · Express 5 · TypeScript · MongoDB + Mongoose · Zod · JWT · Luxon · Socket.IO · Multer · Nodemailer · node-cron · Jest
 - **Arquitectura:** MVC con capa de servicios (`routes → middleware → controllers → services → models`)
-  más un canal de tiempo real (Socket.IO) y la integración con las APIs REST de Google.
+  más un canal de tiempo real (Socket.IO), una tarea programada (node-cron) y la integración con las APIs REST
+  de Google y Cloudinary. Las reglas de negocio que se prueban con Jest viven en funciones puras (`*.rules.ts`).
 
 ![Arquitectura](docs/diagramas/arquitectura.svg)
 
@@ -21,15 +25,18 @@ Proyecto integrador de **Tecnologías de Desarrollo en el Servidor** — Entrega
 | 2. Configuración de agenda | Funcional | CRUD de tipos de consulta y de bloques de horario semanal |
 | 3. Agendamiento de citas | Funcional | Agenda pública, cálculo de horarios libres, reserva, reprogramación, cancelación y estados |
 | 4. Google: login y Calendar | Funcional | Inicio de sesión con Google (OAuth 2.0) y creación, cambio y borrado de eventos en Google Calendar |
+| 5. Correos y recordatorios | Funcional | Confirmación por correo al agendar y recordatorio el día de la cita (cron) |
 | 6. Agenda en tiempo real | Funcional | Socket.IO: el panel recibe citas nuevas, reprogramadas y canceladas; la agenda pública actualiza sus horarios |
-| 5. Correos y recordatorios | Planeada | Confirmación y recordatorio por correo con tareas programadas |
-| 7. Estudios del paciente | Planeada | Archivos del paciente en la nube (Cloudinary) |
+| 7. Estudios del paciente | Funcional | El paciente adjunta PDF, JPG o PNG a su cita; se guardan en Cloudinary y el profesional los ve en su panel |
 
 ## Requisitos
 
 - Node.js 20 o superior
 - MongoDB 7+ local, en Docker o en MongoDB Atlas
-- Opcional: un cliente OAuth de Google para el login con Google y Google Calendar (ver abajo)
+- Opcionales (la app funciona sin ellos y solo desactiva esa parte):
+  - cliente OAuth de Google para el login con Google y Google Calendar;
+  - cuenta de Cloudinary para los estudios del paciente;
+  - cuenta SMTP (por ejemplo Gmail con contraseña de aplicación) para los correos.
 
 ## Instalación y ejecución
 
@@ -40,6 +47,14 @@ npm install
 cp .env.example .env      # ajusta MONGO_URI y JWT_SECRET si lo necesitas
 npm run seed              # crea un profesional demo con tipos de consulta y horarios
 npm run dev               # http://localhost:4000
+```
+
+Validación desde una instalación limpia:
+
+```bash
+npm install
+npm run build
+npm test                  # Jest: no necesita MongoDB instalado (usa un MongoDB en memoria)
 ```
 
 Si no tienes MongoDB instalado puedes levantarlo con Docker:
@@ -54,7 +69,10 @@ docker run -d --name citaclara-mongo -p 27017:27017 mongo:7
 | `npm run build` | Compila TypeScript a `dist/` |
 | `npm start` | Ejecuta la versión compilada |
 | `npm run seed` | Reinicia los datos del profesional demo |
-| `npm run typecheck` | Verifica tipos sin compilar |
+| `npm test` | Corre las pruebas de Jest (unitarias, integración y regresión) |
+| `npm run test:watch` | Pruebas en modo observación |
+| `npm run reminders` | Ejecuta una vez la revisión de recordatorios que hace el cron |
+| `npm run typecheck` | Verifica tipos del código y de las pruebas sin compilar |
 
 ### Probar la interfaz
 
@@ -83,6 +101,18 @@ En el panel puedes entrar con **Continuar con Google** o, si ya tienes cuenta co
 **Conectar Google Calendar**. Mientras la app de Google esté en modo de prueba, Google muestra el aviso
 “Google no verificó esta app” y los permisos caducan a los 7 días; después basta con volver a conectar.
 
+## Configurar Cloudinary (estudios del paciente)
+
+Crea una cuenta gratuita en [Cloudinary](https://cloudinary.com/), entra a **Settings → API Keys** y copia
+el *Cloud name*, la *API Key* y el *API Secret* en `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y
+`CLOUDINARY_API_SECRET`.
+
+## Configurar el correo
+
+Con Gmail: activa la verificación en 2 pasos, crea una **contraseña de aplicación** y llena
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` y `MAIL_FROM`. El recordatorio se revisa
+cada día a la hora de `REMINDER_CRON` (por defecto `0 7 * * *`); `npm run reminders` lo ejecuta en ese momento.
+
 ## Variables de entorno
 
 | Variable | Descripción | Ejemplo |
@@ -97,6 +127,9 @@ En el panel puedes entrar con **Continuar con Google** o, si ya tienes cuenta co
 | `GOOGLE_CLIENT_ID` | ID del cliente OAuth de Google (opcional) | `xxxx.apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Secreto del cliente OAuth de Google (opcional) | — |
 | `GOOGLE_REDIRECT_URI` | URI de regreso registrada en Google | `http://localhost:4000/api/auth/google/callback` |
+| `CLOUDINARY_CLOUD_NAME` · `CLOUDINARY_API_KEY` · `CLOUDINARY_API_SECRET` | Credenciales de Cloudinary (opcional) | — |
+| `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASS` · `MAIL_FROM` | Servidor de correo (opcional) | `smtp.gmail.com` · `465` |
+| `REMINDER_CRON` | Hora de la revisión diaria de recordatorios | `0 7 * * *` |
 
 En desarrollo, si no existe `.env`, la app usa `.env.example`. En producción las variables son obligatorias.
 
@@ -112,11 +145,16 @@ src/
 ├── controllers/           # Validación de entrada (Zod) y respuesta HTTP
 ├── services/              # Lógica de negocio, Google OAuth/Calendar y sincronización
 ├── realtime/              # Socket.IO: namespaces /panel y /agenda y emisión de eventos
+├── jobs/                  # Tarea programada (node-cron) de recordatorios
 ├── models/                # Esquemas de Mongoose
 ├── validators/            # Esquemas Zod de cada recurso
 ├── utils/                 # JWT, contraseñas, cifrado, cookies, slug, tokens de gestión
 ├── scripts/seed.ts        # Datos de demostración
 └── public/                # Interfaz web sencilla (panel, agenda pública, gestión de cita)
+tests/
+├── unit/                  # Reglas puras: horarios libres y recordatorios
+└── integration/           # API con Supertest + MongoDB en memoria (agendamiento y regresión)
+.github/workflows/ci.yml   # CI: instala, compila y corre las pruebas en cada push
 ```
 
 ## API
@@ -150,8 +188,12 @@ Las rutas marcadas con 🔒 requieren el header `Authorization: Bearer <token>`.
 | GET | `/api/public/appointments/:token` | Consultar mi cita |
 | PATCH | `/api/public/appointments/:token/reschedule` | Reprogramar mi cita (mueve el evento) |
 | PATCH | `/api/public/appointments/:token/cancel` | Cancelar mi cita (borra el evento) |
-| GET 🔒 | `/api/appointments?from=&to=&status=` | Citas del profesional (incluye `calendarSync`) |
+| GET | `/api/public/appointments/:token/documents` | Mis estudios adjuntos |
+| POST | `/api/public/appointments/:token/documents` | Subir un estudio (`multipart/form-data`, campo `file`; PDF/JPG/PNG ≤ 5 MB) |
+| DELETE | `/api/public/appointments/:token/documents/:documentId` | Quitar un estudio |
+| GET 🔒 | `/api/appointments?from=&to=&status=` | Citas del profesional (incluye `calendarSync` y `documentsCount`) |
 | GET 🔒 | `/api/appointments/:id` | Detalle de una cita |
+| GET 🔒 | `/api/appointments/:id/documents` | Estudios que adjuntó el paciente |
 | PATCH 🔒 | `/api/appointments/:id/status` | Marcar como atendida, inasistencia o cancelada |
 
 Los errores del login con Google regresan al panel como `/panel#error=CÓDIGO`:
@@ -176,6 +218,17 @@ Respuesta `201 Created`: `{ appointment, manageToken, manageUrl }`. Si el horari
 responde `409 SLOT_UNAVAILABLE`. `appointment.calendarSync.status` indica si el evento quedó en
 Google Calendar (`synced`), si falló (`failed`) o si el profesional no tiene Calendar conectado (`skipped`).
 
+## Pruebas
+
+La feature seleccionada para testing es **Agendamiento de citas**. `npm test` corre:
+
+- `tests/unit/slot.rules.test.ts`: cálculo de horarios libres (Happy Path, Error Cases y Edge Cases).
+- `tests/integration/booking.test.ts`: la API de agendamiento de punta a punta (incluye doble reserva simultánea).
+- `tests/integration/regression.test.ts` y `tests/unit/notification.rules.test.ts`: regresión de autenticación,
+  agenda, estados de la cita, estudios y recordatorios.
+
+Las pruebas no llaman a Google, Cloudinary ni al correo: esas variables se dejan vacías en `tests/setup.ts`.
+
 ## Tiempo real (Socket.IO)
 
 El cliente de Socket.IO se sirve en `/socket.io/socket.io.js`.
@@ -196,3 +249,5 @@ responde el ack `{ ok: false, error: 'PROFESSIONAL_NOT_FOUND' }`.
 ![Login con Google](docs/diagramas/flujo-4-login-google.svg)
 ![Sincronización con Google Calendar](docs/diagramas/flujo-5-calendar.svg)
 ![Tiempo real](docs/diagramas/flujo-6-tiempo-real.svg)
+![Estudios del paciente](docs/diagramas/flujo-7-estudios.svg)
+![Recordatorios](docs/diagramas/flujo-8-recordatorios.svg)
