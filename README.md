@@ -108,6 +108,9 @@ Crea una cuenta gratuita en [Cloudinary](https://cloudinary.com/), entra a **Set
 el *Cloud name*, la *API Key* y el *API Secret* en `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y
 `CLOUDINARY_API_SECRET`.
 
+Importante: las cuentas nuevas de Cloudinary bloquean la entrega de PDF (responden 401 al abrirlos). Actívala en
+**Settings → Security → PDF and ZIP files delivery → Allow delivery of PDF and ZIP files** y guarda.
+
 ## Configurar el correo
 
 Con Gmail: activa la verificación en 2 pasos, crea una **contraseña de aplicación** y llena
