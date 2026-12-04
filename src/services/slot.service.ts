@@ -3,24 +3,17 @@ import type { Types } from 'mongoose';
 import { Appointment } from '../models/appointment.model.js';
 import { Availability } from '../models/availability.model.js';
 import { AppError } from '../utils/app-error.js';
+import { buildSlots, type Slot } from './slot.rules.js';
+
+export type { Slot };
 
 interface SlotOwner {
   _id: Types.ObjectId;
   timezone: string;
 }
 
-export interface Slot {
-  start: DateTime;
-  end: DateTime;
-}
-
-function atTime(day: DateTime, time: string): DateTime {
-  const [hour, minute] = time.split(':').map(Number);
-  return day.set({ hour, minute, second: 0, millisecond: 0 });
-}
-
-// Calcula los horarios libres de un día: divide cada bloque de disponibilidad
-// en intervalos del tamaño de la consulta y descarta los pasados y los ocupados.
+// Calcula los horarios libres de un día: consulta los bloques y las citas activas
+// en MongoDB y aplica las reglas de slot.rules.ts.
 export async function computeSlots(
   professional: SlotOwner,
   durationMinutes: number,
@@ -41,21 +34,7 @@ export async function computeSlots(
     }).select('startAt endAt')
   ]);
 
-  const now = Date.now();
-  const slots: Slot[] = [];
-  for (const block of blocks) {
-    const blockEnd = atTime(dayStart, block.endTime).toMillis();
-    let start = atTime(dayStart, block.startTime);
-    while (start.plus({ minutes: durationMinutes }).toMillis() <= blockEnd) {
-      const end = start.plus({ minutes: durationMinutes });
-      const taken = appointments.some(
-        (appointment) => appointment.startAt.getTime() < end.toMillis() && appointment.endAt.getTime() > start.toMillis()
-      );
-      if (start.toMillis() > now && !taken) slots.push({ start, end });
-      start = end;
-    }
-  }
-  return slots;
+  return buildSlots({ dayStart, blocks, busy: appointments, durationMinutes, now: Date.now() });
 }
 
 export async function assertSlotIsBookable(
