@@ -22,6 +22,13 @@ const appointmentSchema = new Schema(
       status: { type: String, enum: calendarSyncStatuses },
       error: { type: String },
       syncedAt: { type: Date }
+    },
+    // Correos enviados al paciente: confirmación al agendar y recordatorio el día de la cita.
+    notifications: {
+      confirmationSentAt: { type: Date },
+      confirmationError: { type: String },
+      reminderSentAt: { type: Date },
+      reminderError: { type: String }
     }
   },
   { timestamps: true, toJSON: jsonOptions }

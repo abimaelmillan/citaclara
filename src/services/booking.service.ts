@@ -8,6 +8,7 @@ import { User } from '../models/user.model.js';
 import { AppError } from '../utils/app-error.js';
 import { createManageToken, hashManageToken } from '../utils/manage-token.js';
 import { afterAppointmentChange } from './appointment-sync.service.js';
+import { sendBookingConfirmation } from './notification.service.js';
 import { assertSlotIsBookable, computeSlots, serializeSlot } from './slot.service.js';
 
 interface BookingInput {
@@ -109,8 +110,10 @@ export async function bookAppointment(slug: string, input: BookingInput) {
       notes: input.notes ?? '',
       manageTokenHash: hash
     });
+    const manageUrl = `${env.appUrl}/cita/${token}`;
     await afterAppointmentChange(appointment.id, 'created');
-    return { appointment: await findPublicById(appointment.id), manageToken: token, manageUrl: `${env.appUrl}/cita/${token}` };
+    await sendBookingConfirmation(appointment.id, manageUrl);
+    return { appointment: await findPublicById(appointment.id), manageToken: token, manageUrl };
   } catch (error) {
     // Otro paciente ganó el mismo horario entre la validación y el guardado.
     if (isDuplicateKeyError(error)) {

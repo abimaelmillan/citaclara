@@ -50,3 +50,18 @@ describe('Regresión · estados de la cita', () => {
     expect((await api().patch(`/api/appointments/${id}/status`).set(pro.auth).send({ status: 'cancelled' })).status).toBe(200);
   });
 });
+
+describe('Regresión · estudios del paciente (sin Cloudinary configurado)', () => {
+  test('valida el tipo de archivo (400) y avisa si el almacenamiento no está configurado (503)', async () => {
+    const booked = await api().post(`/api/public/professionals/${pro.slug}/appointments`)
+      .send({ appointmentTypeId: pro.typeId, startAt: at(nextMonday(), '10:00'), patient: patient(2) });
+    const url = `/api/public/appointments/${booked.body.manageToken}/documents`;
+    expect((await api().get(url)).body).toEqual([]);
+    const text = await api().post(url).attach('file', Buffer.from('hola'), { filename: 'nota.txt', contentType: 'text/plain' });
+    expect(text.status).toBe(400);
+    expect(text.body.error.code).toBe('INVALID_FILE_TYPE');
+    const pdf = await api().post(url).attach('file', Buffer.from('%PDF-1.4'), { filename: 'estudio.pdf', contentType: 'application/pdf' });
+    expect(pdf.status).toBe(503);
+    expect(pdf.body.error.code).toBe('STORAGE_NOT_CONFIGURED');
+  });
+});
