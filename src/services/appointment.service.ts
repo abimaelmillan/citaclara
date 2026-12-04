@@ -4,6 +4,7 @@ import { Appointment, type AppointmentStatus } from '../models/appointment.model
 import { AppError } from '../utils/app-error.js';
 import { afterAppointmentChange } from './appointment-sync.service.js';
 import { getProfile } from './auth.service.js';
+import { countDocumentsByAppointment } from './document.service.js';
 
 interface ListFilters {
   from?: string;
@@ -27,13 +28,17 @@ export async function listAppointments(professionalId: string, filters: ListFilt
     startAt.$lt = DateTime.fromISO(filters.to, { zone: professional.timezone }).plus({ days: 1 }).startOf('day').toJSDate();
   }
 
-  return Appointment.find({
+  const appointments = await Appointment.find({
     professional: professionalId,
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.from || filters.to ? { startAt } : {})
   })
     .sort({ startAt: 1 })
     .populate(professionalPopulate);
+
+  // Cuántos estudios adjuntó el paciente a cada cita (F7).
+  const counts = await countDocumentsByAppointment(appointments.map((appointment) => appointment._id));
+  return appointments.map((appointment) => ({ ...appointment.toJSON(), documentsCount: counts.get(appointment.id) ?? 0 }));
 }
 
 export async function getAppointment(professionalId: string, id: string) {

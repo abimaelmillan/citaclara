@@ -107,7 +107,7 @@ async function loadAppointments() {
   const list = await api(`/api/appointments?from=${todayIso()}`, { auth: true });
   $('appointments').innerHTML = list.length ? `
     <table>
-      <tr><th>Fecha</th><th>Paciente</th><th>Consulta</th><th>Estado</th><th>Calendar</th><th></th></tr>
+      <tr><th>Fecha</th><th>Paciente</th><th>Consulta</th><th>Estado</th><th>Calendar</th><th>Estudios</th><th></th></tr>
       ${list.map((item) => `
         <tr>
           <td>${formatDateTime(item.startAt, user.timezone)}</td>
@@ -115,6 +115,7 @@ async function loadAppointments() {
           <td>${escapeHtml(item.appointmentType.name)}</td>
           <td><span class="badge ${item.status}">${statusLabels[item.status]}</span></td>
           <td>${item.calendarSync?.status ? `<span class="cal ${item.calendarSync.status}" title="${escapeHtml(item.calendarSync.error ?? '')}">${calendarLabels[item.calendarSync.status]}</span>` : '<span class="muted">—</span>'}</td>
+          <td>${item.documentsCount ? `<button class="secondary small" data-documents="${item.id}">Ver (${item.documentsCount})</button>` : '<span class="muted">—</span>'}</td>
           <td>${item.status === 'scheduled' ? `<button class="danger small" data-cancel="${item.id}">Cancelar</button>` : ''}</td>
         </tr>`).join('')}
     </table>` : '<p class="muted">Aún no tienes citas próximas.</p>';
@@ -209,9 +210,13 @@ $('availability-form').addEventListener('submit', async (event) => {
 });
 
 $('dashboard').addEventListener('click', async (event) => {
-  const { cancel, toggleType, active, deleteType, deleteAvailability } = event.target.dataset;
+  const { cancel, toggleType, active, deleteType, deleteAvailability, documents } = event.target.dataset;
   try {
-    if (cancel && confirm('¿Cancelar esta cita?')) {
+    if (documents) {
+      const list = await api(`/api/appointments/${documents}/documents`, { auth: true });
+      event.target.parentElement.innerHTML = list.map((doc) =>
+        `<a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener">${escapeHtml(doc.originalName)}</a>`).join('<br>');
+    } else if (cancel && confirm('¿Cancelar esta cita?')) {
       await api(`/api/appointments/${cancel}/status`, { method: 'PATCH', auth: true, body: { status: 'cancelled' } });
       loadAppointments();
     } else if (toggleType) {

@@ -13,14 +13,30 @@ function render() {
   $('preparation').textContent = appointmentType.preparationNotes ? `Indicaciones: ${appointmentType.preparationNotes}` : '';
   const active = appointment.status === 'scheduled' && new Date(appointment.startAt) > new Date();
   $('actions').classList.toggle('hidden', !active);
+  $('upload-form').classList.toggle('hidden', appointment.status !== 'scheduled');
   if (!active) $('reschedule').classList.add('hidden');
   $('detail').classList.remove('hidden');
+}
+
+const documentsUrl = `/api/public/appointments/${encodeURIComponent(token)}/documents`;
+
+async function loadDocuments() {
+  const list = await api(documentsUrl);
+  const canEdit = appointment.status === 'scheduled';
+  $('documents-list').innerHTML = list.length ? `<table>${list.map((doc) => `
+    <tr>
+      <td><a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener">${escapeHtml(doc.originalName)}</a></td>
+      <td class="muted">${(doc.size / 1024).toFixed(0)} KB</td>
+      <td>${canEdit ? `<button class="danger small" data-delete-document="${doc.id}">Quitar</button>` : ''}</td>
+    </tr>`).join('')}</table>` : '<p class="muted">Aún no has adjuntado archivos.</p>';
+  $('documents').classList.remove('hidden');
 }
 
 async function load() {
   try {
     appointment = await api(`/api/public/appointments/${encodeURIComponent(token)}`);
     render();
+    await loadDocuments();
   } catch (error) {
     showMessage($('message'), error.message);
   }
@@ -73,6 +89,38 @@ $('slots').addEventListener('click', async (event) => {
   } catch (error) {
     showMessage($('message'), error.message);
     loadSlots();
+  }
+});
+
+$('upload-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const file = $('file').files[0];
+  if (!file) return;
+  const form = new FormData();
+  form.append('file', file);
+  $('upload').disabled = true;
+  try {
+    const response = await fetch(documentsUrl, { method: 'POST', body: form });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message ?? 'No se pudo subir el archivo');
+    showMessage($('message'), `Se subió ${file.name}.`, 'success');
+    event.target.reset();
+    await loadDocuments();
+  } catch (error) {
+    showMessage($('message'), error.message);
+  } finally {
+    $('upload').disabled = false;
+  }
+});
+
+$('documents-list').addEventListener('click', async (event) => {
+  const id = event.target.dataset.deleteDocument;
+  if (!id) return;
+  try {
+    await api(`${documentsUrl}/${id}`, { method: 'DELETE' });
+    await loadDocuments();
+  } catch (error) {
+    showMessage($('message'), error.message);
   }
 });
 

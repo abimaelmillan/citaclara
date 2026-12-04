@@ -8,3 +8,4 @@ appointmentRouter.use(authenticate);
 appointmentRouter.get('/', appointmentController.list);
 appointmentRouter.get('/:id', appointmentController.getById);
 appointmentRouter.patch('/:id/status', appointmentController.updateStatus);
+appointmentRouter.get('/:id/documents', appointmentController.listDocuments);

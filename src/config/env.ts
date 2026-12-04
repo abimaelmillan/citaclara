@@ -31,5 +31,21 @@ export const env = {
     clientId: process.env.GOOGLE_CLIENT_ID ?? '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
     redirectUri: process.env.GOOGLE_REDIRECT_URI || `${appUrl}/api/auth/google/callback`
-  }
+  },
+  // Opcionales: sin ellas no se pueden subir estudios del paciente.
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    apiKey: process.env.CLOUDINARY_API_KEY ?? '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET ?? ''
+  },
+  // Opcionales: sin ellas no se envían correos (la cita se agenda igual).
+  mail: {
+    host: process.env.SMTP_HOST ?? '',
+    port: Number(process.env.SMTP_PORT ?? 465),
+    user: process.env.SMTP_USER ?? '',
+    pass: process.env.SMTP_PASS ?? '',
+    from: process.env.MAIL_FROM || process.env.SMTP_USER || ''
+  },
+  // Cuándo se revisan los recordatorios del día (formato cron, zona horaria por defecto).
+  reminderCron: process.env.REMINDER_CRON ?? '0 7 * * *'
 };

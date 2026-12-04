@@ -3,6 +3,7 @@ import { isoDate, objectId } from './common.schemas.js';
 
 export const slugParams = z.object({ slug: z.string().min(1).max(80) });
 export const tokenParams = z.object({ token: z.string().min(20).max(100) });
+export const documentParams = tokenParams.extend({ documentId: objectId });
 
 export const slotsQuerySchema = z.object({
   appointmentTypeId: objectId,

@@ -20,6 +20,15 @@
         <button class="danger" id="cancel">Cancelar cita</button>
       </div>
     </section>
+    <section id="documents" class="card hidden">
+      <h2>Estudios para tu consulta</h2>
+      <p class="muted">Adjunta laboratorios o estudios para que tu médico los revise antes de la cita: PDF, JPG o PNG de hasta 5 MB (máximo 5 archivos).</p>
+      <div id="documents-list"></div>
+      <form id="upload-form" class="row">
+        <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png" required style="flex:1">
+        <button type="submit" id="upload">Subir archivo</button>
+      </form>
+    </section>
     <section id="reschedule" class="card hidden">
       <h2>Elige un nuevo horario</h2>
       <label for="date">Fecha</label>
