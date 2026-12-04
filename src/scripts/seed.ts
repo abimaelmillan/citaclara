@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { connectDatabase, disconnectDatabase } from '../config/database.js';
 import { env } from '../config/env.js';
 import { Appointment } from '../models/appointment.model.js';
@@ -8,9 +9,9 @@ import { User } from '../models/user.model.js';
 import { hashPassword } from '../utils/password.js';
 
 // Crea (o reinicia) un profesional de demostración con tipos de consulta y horarios.
-// Credenciales solo para desarrollo local.
+// La contraseña no se escribe en el código: se toma de DEMO_PASSWORD o se genera una aleatoria.
 const DEMO_EMAIL = 'demo@citaclara.test';
-const DEMO_PASSWORD = 'Demo12345';
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
 
 async function seed(): Promise<void> {
   await connectDatabase();
@@ -69,6 +70,7 @@ async function seed(): Promise<void> {
 
   console.log(`Profesional demo listo: ${env.appUrl}/p/${professional.slug}`);
   console.log(`Inicia sesión en ${env.appUrl}/panel con ${DEMO_EMAIL}`);
+  if (!process.env.DEMO_PASSWORD) console.log(`Contraseña generada para esta ejecución: ${DEMO_PASSWORD} (fíjala con DEMO_PASSWORD en .env)`);
   await disconnectDatabase();
 }
 

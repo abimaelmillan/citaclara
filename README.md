@@ -78,7 +78,8 @@ docker run -d --name citaclara-mongo -p 27017:27017 mongo:7
 
 Después de `npm run seed`:
 
-- Panel del profesional: <http://localhost:4000/panel> (las credenciales demo están en `src/scripts/seed.ts`)
+- Panel del profesional: <http://localhost:4000/panel> con `demo@citaclara.test` y la contraseña de `DEMO_PASSWORD`
+  (si no la defines, `npm run seed` genera una y la muestra en la terminal)
 - Agenda pública del profesional demo: <http://localhost:4000/p/dr-juan-perez>
 - Al agendar se muestra el enlace privado `/cita/:token` para reprogramar o cancelar.
 - Tiempo real: abre el panel en una ventana y la agenda pública en otra; al agendar, el panel muestra
@@ -124,6 +125,7 @@ cada día a la hora de `REMINDER_CRON` (por defecto `0 7 * * *`); `npm run remin
 | `JWT_TTL` | Vigencia del token | `8h` |
 | `APP_URL` | URL pública, se usa en los enlaces de gestión de cita y en las redirecciones de Google | `http://localhost:4000` |
 | `DEFAULT_TIMEZONE` | Zona horaria por defecto del profesional | `America/Mexico_City` |
+| `DEMO_PASSWORD` | Contraseña del profesional demo de `npm run seed` (opcional) | — |
 | `GOOGLE_CLIENT_ID` | ID del cliente OAuth de Google (opcional) | `xxxx.apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Secreto del cliente OAuth de Google (opcional) | — |
 | `GOOGLE_REDIRECT_URI` | URI de regreso registrada en Google | `http://localhost:4000/api/auth/google/callback` |
@@ -131,7 +133,8 @@ cada día a la hora de `REMINDER_CRON` (por defecto `0 7 * * *`); `npm run remin
 | `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASS` · `MAIL_FROM` | Servidor de correo (opcional) | `smtp.gmail.com` · `465` |
 | `REMINDER_CRON` | Hora de la revisión diaria de recordatorios | `0 7 * * *` |
 
-En desarrollo, si no existe `.env`, la app usa `.env.example`. En producción las variables son obligatorias.
+En desarrollo, si no existe `.env`, la app usa `.env.example`. En producción las variables son obligatorias y
+`JWT_SECRET` no puede ser el valor de ejemplo. Ningún secreto se versiona: `.env` está en `.gitignore`.
 
 ## Estructura
 

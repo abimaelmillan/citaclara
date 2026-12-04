@@ -18,6 +18,11 @@ function required(name: string): string {
 const port = Number(process.env.PORT ?? 4000);
 const appUrl = process.env.APP_URL ?? `http://localhost:${port}`;
 
+// En producción no se permite el secreto de ejemplo de .env.example.
+if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET === 'replace-with-a-long-random-secret') {
+  throw new Error('JWT_SECRET usa el valor de ejemplo: define un secreto propio en producción');
+}
+
 export const env = {
   port,
   nodeEnv: process.env.NODE_ENV ?? 'development',
